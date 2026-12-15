@@ -257,7 +257,7 @@ max(0, 1 - fire_immunity + fire_vulnerability)
 
 ### 12. `moreattribute:frost_immunity`
 
-控制冻结伤害减免，并对齐 `fire_immunity` 的“比例减伤 + 满值布尔免疫”语义。
+控制原版细雪中每 tick 获得的冻结 tick 的倍率。
 
 - 默认值：`0.0`，原版冻结免疫实体默认 `1.0`
 - 范围：`0.0` 到 `1.0`
@@ -265,9 +265,11 @@ max(0, 1 - fire_immunity + fire_vulnerability)
 
 效果：
 
-- `0.5`：带 `minecraft:is_freezing` 标签的伤害降低 50%
-- `1.0`：冻结伤害降为 0，并且目标 `canFreeze()` 返回 `false`，不会在细雪中积累冻结 tick
-- 只识别 `DamageTypeTags.IS_FREEZING`，不按模组伤害 ID 硬编码
+- 实际获得的冻结 tick = 原版每 tick 增加量 × `(1 - frost_immunity)`；不足 1 tick 的小数进度会保留到后续 tick
+- `0.5`：获得的冻结 tick 减半，例如在细雪中每 2 tick 积累 1 tick
+- `1.0`：获得的冻结 tick 为 0，不会因细雪继续积累冻结 tick
+- 冻结 tick 的自然衰减仍按原版每 tick `-2` 处理
+- 不再直接减免带 `minecraft:is_freezing` 标签的伤害，也不再强制 `canFreeze()` 返回 `false`
 
 ## 最常见用法
 
@@ -360,19 +362,19 @@ attribute @e[type=minecraft:zombie,limit=1,sort=nearest] moreattribute:fire_vuln
 
 效果：目标额外承受 25% 火焰伤害；对 `fire_immunity = 1.0` 的目标也会留下 25% 伤害。
 
-### 设置冻结免疫
+### 设置冻结积累抗性
 
 ```mcfunction
 attribute @e[type=minecraft:zombie,limit=1,sort=nearest] moreattribute:frost_immunity base set 0.5
 ```
 
-效果：目标受到的冻结伤害降低 50%。
+效果：目标在细雪中获得的冻结 tick 减半。
 
 ```mcfunction
 attribute @e[type=minecraft:zombie,limit=1,sort=nearest] moreattribute:frost_immunity base set 1
 ```
 
-效果：目标完全免疫冻结伤害，并且不会在细雪中继续积累冻结 tick。
+效果：目标在细雪中获得的冻结 tick 为 0，不会继续积累冻结 tick。
 
 ### 设置玩家经验等级上限
 
@@ -528,8 +530,9 @@ build/libs/
 - `fireImmunityOverridesFireResistance` 默认为 `true`；设为 `false` 时，抗火药水优先并保持原版完全免疫
 - `fire_immunity` 只识别带 `minecraft:is_fire` 标签的伤害类型，不会按其他模组 ID 硬编码判断
 - `fire_immunity` 不改变实体着火时间；若需要同时缩短着火时间，需要额外的状态或事件逻辑
-- `frost_immunity` 只识别带 `minecraft:is_freezing` 标签的伤害类型
-- `frost_immunity` 为 `1.0` 时会阻止 `canFreeze()`，但不会清理已经存在的冻结 tick
+- `frost_immunity` 缩放的是原版细雪中每 tick 获得的冻结 tick：实际增加量 = 原版增加量 × `(1 - frost_immunity)`，小数进度会保留到后续 tick
+- `frost_immunity` 不直接减免冻结伤害，也不修改 `canFreeze()`；冻结伤害仍由原版在冻结 tick 达到阈值后判定
+- `frost_immunity` 为 `1.0` 时不会继续获得冻结 tick，但不会清除已经存在的冻结 tick；冻结 tick 的自然衰减保持不变
 - `max_experience_level` 范围为 `0` 至 `2147483647`；默认值 `0` 表示不限制经验等级，正数才启用上限
 - `max_experience_level` 达到上限后会阻止经验球拾取，经验球保留在世界中
 - 若其他模组也修改实体尺寸、渲染缩放或 `isPushable()`，需要做兼容测试
