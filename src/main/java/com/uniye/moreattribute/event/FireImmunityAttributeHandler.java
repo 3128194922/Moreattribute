@@ -1,7 +1,7 @@
 package com.uniye.moreattribute.event;
 
 import com.uniye.moreattribute.MoreattributeMod;
-import com.uniye.moreattribute.attribute.FireImmunityMath;
+import com.uniye.moreattribute.attribute.DamageImmunityMath;
 import com.uniye.moreattribute.attribute.ModAttributes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,18 +24,16 @@ public final class FireImmunityAttributeHandler {
         }
 
         LivingEntity entity = event.getEntity();
-        if (entity.fireImmune()) {
+        AttributeInstance immunityAttribute = entity.getAttribute(ModAttributes.FIRE_IMMUNITY.get());
+        AttributeInstance vulnerabilityAttribute = entity.getAttribute(ModAttributes.FIRE_VULNERABILITY.get());
+        if (immunityAttribute == null && vulnerabilityAttribute == null) {
             return;
         }
 
-        AttributeInstance attribute = entity.getAttribute(ModAttributes.FIRE_IMMUNITY.get());
-        if (attribute == null) {
-            return;
-        }
-
-        double immunity = FireImmunityMath.clampImmunity(attribute.getValue());
-        if (immunity > 0.0D) {
-            event.setAmount(FireImmunityMath.scaleFireDamage(event.getAmount(), immunity));
+        double immunity = immunityAttribute == null ? 0.0D : immunityAttribute.getValue();
+        double vulnerability = vulnerabilityAttribute == null ? 0.0D : vulnerabilityAttribute.getValue();
+        if (immunity > 0.0D || vulnerability > 0.0D) {
+            event.setAmount(DamageImmunityMath.scaleDamage(event.getAmount(), immunity, vulnerability));
         }
     }
 }

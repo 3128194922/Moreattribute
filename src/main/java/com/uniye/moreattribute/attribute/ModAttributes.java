@@ -1,6 +1,7 @@
 package com.uniye.moreattribute.attribute;
 
 import com.uniye.moreattribute.MoreattributeMod;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -23,6 +24,10 @@ public class ModAttributes {
     public static final double DEFAULT_SNEAK_SPEED = 0.3D;
     /** 原版使用物品（蓄力/吃/喝等）速度倍率（0.2 = 原版减速） */
     public static final double DEFAULT_CHARGE_SPEED = 0.2D;
+    /** 火焰易伤倍率：0.25 = 额外承受 25% 火焰伤害，并可抵消 25% 火焰免疫 */
+    public static final double DEFAULT_FIRE_VULNERABILITY = 0.0D;
+    public static final double MIN_FIRE_VULNERABILITY = 0.0D;
+    public static final double MAX_FIRE_VULNERABILITY = 10.0D;
     public static final double MIN_MOVE_SPEED = 0.0D;
     public static final double MAX_MOVE_SPEED = 1.0D;
 
@@ -61,6 +66,14 @@ public class ModAttributes {
             () -> new RangedAttribute("attribute." + MoreattributeMod.MODID + ".fire_immunity",
                     0.0D, 0.0D, 1.0D).setSyncable(true));
 
+    public static final RegistryObject<Attribute> FIRE_VULNERABILITY = ATTRIBUTES.register("fire_vulnerability",
+            () -> new RangedAttribute("attribute." + MoreattributeMod.MODID + ".fire_vulnerability",
+                    DEFAULT_FIRE_VULNERABILITY, MIN_FIRE_VULNERABILITY, MAX_FIRE_VULNERABILITY).setSyncable(true));
+
+    public static final RegistryObject<Attribute> FROST_IMMUNITY = ATTRIBUTES.register("frost_immunity",
+            () -> new RangedAttribute("attribute." + MoreattributeMod.MODID + ".frost_immunity",
+                    0.0D, 0.0D, 1.0D).setSyncable(true));
+
     public static final RegistryObject<Attribute> MAX_EXPERIENCE_LEVEL = ATTRIBUTES.register("max_experience_level",
             () -> new RangedAttribute("attribute." + MoreattributeMod.MODID + ".max_experience_level",
                     0.0D, 0.0D, Integer.MAX_VALUE).setSyncable(true));
@@ -86,6 +99,9 @@ public class ModAttributes {
             event.add(type, SIZE_SCALE.get());
             event.add(type, NO_COLLISION.get());
             event.add(type, FIRE_IMMUNITY.get(), type.fireImmune() ? 1.0D : 0.0D);
+            event.add(type, FIRE_VULNERABILITY.get(), DEFAULT_FIRE_VULNERABILITY);
+            event.add(type, FROST_IMMUNITY.get(),
+                    type.is(EntityTypeTags.FREEZE_IMMUNE_ENTITY_TYPES) ? 1.0D : 0.0D);
         }
     }
 }

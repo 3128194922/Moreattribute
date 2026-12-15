@@ -27,7 +27,7 @@ https://github.com/Glyceryl6/NoSlowDown.git
 
 ## 提供的属性
 
-本模组当前注册了 10 个属性：
+本模组当前注册了 12 个属性：
 
 - `moreattribute:eat_speed`
 - `moreattribute:drink_speed`
@@ -38,6 +38,8 @@ https://github.com/Glyceryl6/NoSlowDown.git
 - `moreattribute:sneak_speed`
 - `moreattribute:charge_speed`
 - `moreattribute:fire_immunity`
+- `moreattribute:fire_vulnerability`
+- `moreattribute:frost_immunity`
 - `moreattribute:max_experience_level`
 
 其中：
@@ -45,7 +47,7 @@ https://github.com/Glyceryl6/NoSlowDown.git
 - `eat_speed`、`drink_speed`、`can_always_eat`、`cooldown_reduction`、`sneak_speed`、`charge_speed` 只加给玩家
 - `max_experience_level` 只加给玩家
 - `size_scale`、`no_collision` 会加给所有 `LivingEntity`
-- `fire_immunity` 会加给所有 `LivingEntity`
+- `fire_immunity`、`fire_vulnerability`、`frost_immunity` 会加给所有 `LivingEntity`
 
 ## 属性说明
 
@@ -233,6 +235,40 @@ https://github.com/Glyceryl6/NoSlowDown.git
 
 原版 `/experience`（别名 `/xp`）的 `add` 和 `set` 子命令也遵循该规则：启用上限时，`add` 不会使等级越界，`set levels` 会被限制到上限，玩家已达上限时 `set points` 会清空经验条进度。属性值为 `0` 时，这些命令和经验球判定都保持原版无限制行为。
 
+### 11. `moreattribute:fire_vulnerability`
+
+控制火焰易伤倍率，用于表达“低于 0 火抗”的易伤效果，避免把 `fire_immunity` 夹在 `0` 下限。
+
+- 默认值：`0.0`
+- 范围：`0.0` 到 `10.0`
+- 生效对象：所有 `LivingEntity`
+
+最终火焰伤害倍率：
+
+```text
+max(0, 1 - fire_immunity + fire_vulnerability)
+```
+
+因此：
+
+- `fire_vulnerability = 0.25`：目标额外承受 25% 火焰伤害
+- 目标 `fire_immunity = 1.0`、`fire_vulnerability = 0.25`：仍会受到 25% 火焰伤害
+- 易伤会先抵消免疫，再放大剩余伤害；不会再把负火抗夹成 0
+
+### 12. `moreattribute:frost_immunity`
+
+控制冻结伤害减免，并对齐 `fire_immunity` 的“比例减伤 + 满值布尔免疫”语义。
+
+- 默认值：`0.0`，原版冻结免疫实体默认 `1.0`
+- 范围：`0.0` 到 `1.0`
+- 生效对象：所有 `LivingEntity`
+
+效果：
+
+- `0.5`：带 `minecraft:is_freezing` 标签的伤害降低 50%
+- `1.0`：冻结伤害降为 0，并且目标 `canFreeze()` 返回 `false`，不会在细雪中积累冻结 tick
+- 只识别 `DamageTypeTags.IS_FREEZING`，不按模组伤害 ID 硬编码
+
 ## 最常见用法
 
 这个模组最直接的用法，是通过原版 `/attribute` 指令给玩家或生物设置属性值。
@@ -315,6 +351,28 @@ attribute @e[type=minecraft:zombie,limit=1,sort=nearest] moreattribute:fire_immu
 ```
 
 效果：目标完全免疫火焰，并且其他模组调用目标的 `fireImmune()` 时会得到 `true`。对于原本自带火焰免疫的实体，将属性设置为 `0` 后即可取消其火焰免疫。
+
+### 设置火焰易伤
+
+```mcfunction
+attribute @e[type=minecraft:zombie,limit=1,sort=nearest] moreattribute:fire_vulnerability base set 0.25
+```
+
+效果：目标额外承受 25% 火焰伤害；对 `fire_immunity = 1.0` 的目标也会留下 25% 伤害。
+
+### 设置冻结免疫
+
+```mcfunction
+attribute @e[type=minecraft:zombie,limit=1,sort=nearest] moreattribute:frost_immunity base set 0.5
+```
+
+效果：目标受到的冻结伤害降低 50%。
+
+```mcfunction
+attribute @e[type=minecraft:zombie,limit=1,sort=nearest] moreattribute:frost_immunity base set 1
+```
+
+效果：目标完全免疫冻结伤害，并且不会在细雪中继续积累冻结 tick。
 
 ### 设置玩家经验等级上限
 
@@ -466,9 +524,12 @@ build/libs/
 - `fire_immunity` 的 `0.5` 只代表火焰伤害降低 50%，不会让 `fireImmune()` 返回 `true`
 - `fire_immunity` 会注册给所有生物实体；默认可着火实体为 `0.0`，原生火焰免疫实体为 `1.0`
 - 原生火焰免疫实体的免疫状态由 `fire_immunity` 接管；将其设置为低于 `1.0` 后会允许受到火焰伤害
+- `fire_vulnerability` 与 `fire_immunity` 按加法合成：`1 - 免疫 + 易伤`，用于绕过 0～1 夹逼
 - `fireImmunityOverridesFireResistance` 默认为 `true`；设为 `false` 时，抗火药水优先并保持原版完全免疫
 - `fire_immunity` 只识别带 `minecraft:is_fire` 标签的伤害类型，不会按其他模组 ID 硬编码判断
 - `fire_immunity` 不改变实体着火时间；若需要同时缩短着火时间，需要额外的状态或事件逻辑
+- `frost_immunity` 只识别带 `minecraft:is_freezing` 标签的伤害类型
+- `frost_immunity` 为 `1.0` 时会阻止 `canFreeze()`，但不会清理已经存在的冻结 tick
 - `max_experience_level` 范围为 `0` 至 `2147483647`；默认值 `0` 表示不限制经验等级，正数才启用上限
 - `max_experience_level` 达到上限后会阻止经验球拾取，经验球保留在世界中
 - 若其他模组也修改实体尺寸、渲染缩放或 `isPushable()`，需要做兼容测试

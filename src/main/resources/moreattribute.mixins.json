@@ -10,6 +10,7 @@
     "ServerPlayerExperienceMixin",
     "EntityFireImmunityMixin",
     "LivingEntityFireResistanceMixin",
+    "LivingEntityFrostImmunityMixin",
     "ItemCooldownsMixin",
     "EntityRendererAccessor",
     "LivingEntityRendererMixin"

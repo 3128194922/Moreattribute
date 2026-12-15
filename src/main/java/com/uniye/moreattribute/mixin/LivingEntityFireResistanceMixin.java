@@ -1,7 +1,7 @@
 package com.uniye.moreattribute.mixin;
 
 import com.uniye.moreattribute.Config;
-import com.uniye.moreattribute.attribute.FireImmunityMath;
+import com.uniye.moreattribute.attribute.DamageImmunityMath;
 import com.uniye.moreattribute.attribute.ModAttributes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
@@ -24,7 +24,7 @@ public abstract class LivingEntityFireResistanceMixin {
         boolean hasEffect = entity.hasEffect(effect);
         if (hasEffect && effect == MobEffects.FIRE_RESISTANCE) {
             AttributeInstance attribute = entity.getAttribute(ModAttributes.FIRE_IMMUNITY.get());
-            if (attribute != null && FireImmunityMath.overridesFireResistance(
+            if (attribute != null && DamageImmunityMath.overridesResistance(
                     Config.fireImmunityOverridesFireResistance, attribute.getValue())) {
                 return false;
             }
