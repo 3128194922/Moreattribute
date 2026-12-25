@@ -24,6 +24,10 @@ public class ModAttributes {
     public static final double DEFAULT_SNEAK_SPEED = 0.3D;
     /** 原版使用物品（蓄力/吃/喝等）速度倍率（0.2 = 原版减速） */
     public static final double DEFAULT_CHARGE_SPEED = 0.2D;
+    /** 拉弓速度倍率（1.0 = 原版速度，2.0 = 两倍速度） */
+    public static final double DEFAULT_DRAW_SPEED = 1.0D;
+    public static final double MIN_DRAW_SPEED = 0.1D;
+    public static final double MAX_DRAW_SPEED = 10.0D;
     /** 火焰易伤倍率：0.25 = 额外承受 25% 火焰伤害，并可抵消 25% 火焰免疫 */
     public static final double DEFAULT_FIRE_VULNERABILITY = 0.0D;
     public static final double MIN_FIRE_VULNERABILITY = 0.0D;
@@ -62,6 +66,10 @@ public class ModAttributes {
             () -> new RangedAttribute("attribute." + MoreattributeMod.MODID + ".charge_speed",
                     DEFAULT_CHARGE_SPEED, MIN_MOVE_SPEED, MAX_MOVE_SPEED).setSyncable(true));
 
+    public static final RegistryObject<Attribute> DRAW_SPEED = ATTRIBUTES.register("draw_speed",
+            () -> new RangedAttribute("attribute." + MoreattributeMod.MODID + ".draw_speed",
+                    DEFAULT_DRAW_SPEED, MIN_DRAW_SPEED, MAX_DRAW_SPEED).setSyncable(true));
+
     public static final RegistryObject<Attribute> FIRE_IMMUNITY = ATTRIBUTES.register("fire_immunity",
             () -> new RangedAttribute("attribute." + MoreattributeMod.MODID + ".fire_immunity",
                     0.0D, 0.0D, 1.0D).setSyncable(true));
@@ -93,6 +101,7 @@ public class ModAttributes {
         event.add(EntityType.PLAYER, COOLDOWN_REDUCTION.get());
         event.add(EntityType.PLAYER, SNEAK_SPEED.get());
         event.add(EntityType.PLAYER, CHARGE_SPEED.get());
+        event.add(EntityType.PLAYER, DRAW_SPEED.get());
         event.add(EntityType.PLAYER, MAX_EXPERIENCE_LEVEL.get());
 
         for (EntityType<? extends LivingEntity> type : event.getTypes()) {

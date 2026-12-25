@@ -27,7 +27,7 @@ https://github.com/Glyceryl6/NoSlowDown.git
 
 ## 提供的属性
 
-本模组当前注册了 12 个属性：
+本模组当前注册了 13 个属性：
 
 - `moreattribute:eat_speed`
 - `moreattribute:drink_speed`
@@ -37,6 +37,7 @@ https://github.com/Glyceryl6/NoSlowDown.git
 - `moreattribute:cooldown_reduction`
 - `moreattribute:sneak_speed`
 - `moreattribute:charge_speed`
+- `moreattribute:draw_speed`
 - `moreattribute:fire_immunity`
 - `moreattribute:fire_vulnerability`
 - `moreattribute:frost_immunity`
@@ -44,7 +45,7 @@ https://github.com/Glyceryl6/NoSlowDown.git
 
 其中：
 
-- `eat_speed`、`drink_speed`、`can_always_eat`、`cooldown_reduction`、`sneak_speed`、`charge_speed` 只加给玩家
+- `eat_speed`、`drink_speed`、`can_always_eat`、`cooldown_reduction`、`sneak_speed`、`charge_speed`、`draw_speed` 只加给玩家
 - `max_experience_level` 只加给玩家
 - `size_scale`、`no_collision` 会加给所有 `LivingEntity`
 - `fire_immunity`、`fire_vulnerability`、`frost_immunity` 会加给所有 `LivingEntity`
@@ -235,7 +236,28 @@ https://github.com/Glyceryl6/NoSlowDown.git
 
 原版 `/experience`（别名 `/xp`）的 `add` 和 `set` 子命令也遵循该规则：启用上限时，`add` 不会使等级越界，`set levels` 会被限制到上限，玩家已达上限时 `set points` 会清空经验条进度。属性值为 `0` 时，这些命令和经验球判定都保持原版无限制行为。
 
-### 11. `moreattribute:fire_vulnerability`
+### 11. `moreattribute:draw_speed`
+
+控制玩家拉弓/装填远程武器时的速度倍率。
+
+- 默认值：`1.0`
+- 范围：`0.1` 到 `10.0`
+- 生效对象：玩家
+
+效果：
+
+- `1.0`：原版速度
+- `2.0`：有效使用 tick 推进速度翻倍，拉满所需现实时间减半
+- `0.5`：有效使用 tick 推进速度减半
+
+实现方式：
+
+- 监听 `LivingEntityUseItemEvent.Tick`，按倍率修改 `useItemRemaining`
+- 适用于弓、弩以及其它 `ProjectileWeaponItem`
+- 与 `attributeslib:draw_speed` 同时存在时会叠加生效
+- 客户端与服务端都会推进同一套使用计时，HUD 和服务端满弓判定保持一致
+
+### 12. `moreattribute:fire_vulnerability`
 
 控制火焰易伤倍率，用于表达“低于 0 火抗”的易伤效果，避免把 `fire_immunity` 夹在 `0` 下限。
 
@@ -255,7 +277,7 @@ max(0, 1 - fire_immunity + fire_vulnerability)
 - 目标 `fire_immunity = 1.0`、`fire_vulnerability = 0.25`：仍会受到 25% 火焰伤害
 - 易伤会先抵消免疫，再放大剩余伤害；不会再把负火抗夹成 0
 
-### 12. `moreattribute:frost_immunity`
+### 13. `moreattribute:frost_immunity`
 
 控制原版细雪中每 tick 获得的冻结 tick 的倍率。
 
@@ -337,6 +359,20 @@ attribute @p moreattribute:charge_speed base set 1
 ```
 
 效果：潜行和使用物品（蓄力/吃/喝等）时都保持正常移速。
+
+### 设置拉弓速度
+
+```mcfunction
+attribute @p moreattribute:draw_speed base set 2
+```
+
+效果：拉弓和装填速度翻倍。
+
+```mcfunction
+attribute @p moreattribute:draw_speed base set 1
+```
+
+恢复原版速度。
 
 ### 设置火焰免疫
 
